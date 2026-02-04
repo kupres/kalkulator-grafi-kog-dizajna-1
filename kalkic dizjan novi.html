@@ -1,0 +1,1426 @@
+
+
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator cijena grafičkog dizajna</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+        }
+        
+        .wizard-step {
+            display: none;
+        }
+        
+        .wizard-step.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        .progress-step {
+            transition: all 0.3s ease;
+        }
+        
+        .service-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .service-card.selected {
+            border-color: #6366f1;
+            background-color: #eef2ff;
+        }
+        
+        .tooltip {
+            position: relative;
+        }
+        
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .assistant-bubble {
+            position: relative;
+            background-color: #eef2ff;
+            border-radius: 18px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .assistant-bubble:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border: 15px solid transparent;
+            border-top-color: #eef2ff;
+            border-bottom: 0;
+            margin-left: -15px;
+            margin-bottom: -15px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .easter-egg {
+            animation: pulse 1s infinite;
+        }
+        
+        .language-switch {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .language-switch:hover {
+            color: #6366f1;
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50">
+        <header class="bg-white shadow-sm">
+            <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                <div class="flex items-center">
+                    <svg class="w-10 h-10 text-indigo-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z" clip-rule="evenodd"></path>
+                    </svg>
+                    <h1 class="ml-2 text-2xl font-bold text-gray-800">Dizajn Kalkulator</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="language-switch font-medium text-gray-600" id="lang-hr">HR</span>
+                    <span class="text-gray-300">|</span>
+                    <span class="language-switch font-medium text-gray-400" id="lang-en">EN</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-4 py-8">
+            <div class="max-w-6xl mx-auto">
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-6 md:p-8">
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">Kalkulator cijena grafičkog dizajna</h2>
+                        <p class="text-gray-600 mb-8">Izračunajte cijenu za vaš projekt u nekoliko jednostavnih koraka</p>
+                        
+                        <!-- Progress Bar -->
+                        <div class="mb-10">
+                            <div class="flex justify-between mb-2">
+                                <div class="flex flex-col items-center">
+                                    <div id="step1-indicator" class="progress-step w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold">1</div>
+                                    <span class="text-sm mt-1 text-gray-600">Usluga</span>
+                                </div>
+                                <div class="flex-1 flex items-center px-4">
+                                    <div class="h-1 w-full bg-gray-200 rounded">
+                                        <div id="progress-bar-1" class="h-1 bg-indigo-600 rounded" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div id="step2-indicator" class="progress-step w-10 h-10 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center font-bold">2</div>
+                                    <span class="text-sm mt-1 text-gray-600">Opcije</span>
+                                </div>
+                                <div class="flex-1 flex items-center px-4">
+                                    <div class="h-1 w-full bg-gray-200 rounded">
+                                        <div id="progress-bar-2" class="h-1 bg-indigo-600 rounded" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div id="step3-indicator" class="progress-step w-10 h-10 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center font-bold">3</div>
+                                    <span class="text-sm mt-1 text-gray-600">Ponuda</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Wizard Container -->
+                        <div class="flex flex-col md:flex-row">
+                            <!-- Left Side - Wizard Steps -->
+                            <div class="w-full md:w-2/3 md:pr-6">
+                                <!-- Step 1: Choose Service -->
+                                <div id="step1" class="wizard-step active">
+                                    <h3 class="text-2xl font-semibold text-gray-800 mb-6">Odaberite kategoriju usluge</h3>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                                        <div class="service-card border border-gray-200 rounded-lg p-5 hover:border-indigo-500" data-category="print">
+                                            <div class="flex items-center mb-3">
+                                                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                                                </svg>
+                                                <h4 class="ml-3 text-lg font-semibold">Tiskani materijali</h4>
+                                            </div>
+                                            <p class="text-gray-600 text-sm">Vizitke, letci, brošure, katalozi, plakati, etikete, jelovnici, banneri</p>
+                                        </div>
+                                        
+                                        <div class="service-card border border-gray-200 rounded-lg p-5 hover:border-indigo-500" data-category="social">
+                                            <div class="flex items-center mb-3">
+                                                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                                                </svg>
+                                                <h4 class="ml-3 text-lg font-semibold">Dizajn za društvene mreže</h4>
+                                            </div>
+                                            <p class="text-gray-600 text-sm">Instagram post, story, carousel, Facebook/LinkedIn banner, YouTube thumbnail</p>
+                                        </div>
+                                        
+                                        <div class="service-card border border-gray-200 rounded-lg p-5 hover:border-indigo-500" data-category="illustration">
+                                            <div class="flex items-center mb-3">
+                                                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                                </svg>
+                                                <h4 class="ml-3 text-lg font-semibold">Ilustracije i logotipi</h4>
+                                            </div>
+                                            <p class="text-gray-600 text-sm">Jednostavne i kompleksne ilustracije, logotipi, brand knjige</p>
+                                        </div>
+                                        
+                                        <div class="service-card border border-gray-200 rounded-lg p-5 hover:border-indigo-500" data-category="animation">
+                                            <div class="flex items-center mb-3">
+                                                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"></path>
+                                                </svg>
+                                                <h4 class="ml-3 text-lg font-semibold">Animirani sadržaj</h4>
+                                            </div>
+                                            <p class="text-gray-600 text-sm">Animacije za web, društvene mreže i prezentacije</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="service-options" class="hidden mb-8">
+                                        <h4 class="text-lg font-semibold text-gray-800 mb-4">Odaberite specifičnu uslugu</h4>
+                                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="specific-services">
+                                            <!-- Specific services will be populated here -->
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex justify-end">
+                                        <button id="next-to-step2" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" disabled>
+                                            Sljedeći korak
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 2: Additional Options -->
+                                <div id="step2" class="wizard-step">
+                                    <h3 class="text-2xl font-semibold text-gray-800 mb-6">Dodatne opcije</h3>
+                                    
+                                    <div class="space-y-6">
+                                        <div>
+                                            <div class="flex items-center mb-2">
+                                                <label class="font-medium text-gray-700">Razina složenosti</label>
+                                                <div class="tooltip ml-2">
+                                                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
+                                                    </svg>
+                                                    <span class="tooltip-text">Složenost utječe na vrijeme izrade i detaljnost dizajna</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex space-x-4">
+                                                <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                    <input type="radio" name="complexity" value="simple" class="hidden complexity-option" checked>
+                                                    <div class="flex items-center justify-between">
+                                                        <div>
+                                                            <span class="font-medium">Jednostavno</span>
+                                                            <p class="text-sm text-gray-500">Osnovni dizajn</p>
+                                                        </div>
+                                                        <span class="text-indigo-600">×1.0</span>
+                                                    </div>
+                                                </label>
+                                                <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                    <input type="radio" name="complexity" value="medium" class="hidden complexity-option">
+                                                    <div class="flex items-center justify-between">
+                                                        <div>
+                                                            <span class="font-medium">Srednje</span>
+                                                            <p class="text-sm text-gray-500">Detaljniji dizajn</p>
+                                                        </div>
+                                                        <span class="text-indigo-600">×1.5</span>
+                                                    </div>
+                                                </label>
+                                                <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                    <input type="radio" name="complexity" value="complex" class="hidden complexity-option">
+                                                    <div class="flex items-center justify-between">
+                                                        <div>
+                                                            <span class="font-medium">Kompleksno</span>
+                                                            <p class="text-sm text-gray-500">Napredni dizajn</p>
+                                                        </div>
+                                                        <span class="text-indigo-600">×2.0</span>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div>
+                                            <div class="flex items-center mb-2">
+                                                <label class="font-medium text-gray-700">Broj verzija dizajna</label>
+                                                <div class="tooltip ml-2">
+                                                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
+                                                    </svg>
+                                                    <span class="tooltip-text">Broj različitih prijedloga dizajna koje ćete dobiti</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center">
+                                                <button id="decrease-versions" class="w-10 h-10 rounded-l-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                                    </svg>
+                                                </button>
+                                                <div class="h-10 w-16 border-t border-b flex items-center justify-center">
+                                                    <span id="versions-count">1</span>
+                                                </div>
+                                                <button id="increase-versions" class="w-10 h-10 rounded-r-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                                    </svg>
+                                                </button>
+                                                <span class="ml-4 text-gray-600">+30 € po dodatnoj verziji</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div id="print-options" class="hidden">
+                                            <div class="flex items-center mb-2">
+                                                <label class="font-medium text-gray-700">Priprema za tisak</label>
+                                                <div class="tooltip ml-2">
+                                                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
+                                                    </svg>
+                                                    <span class="tooltip-text">Priprema datoteka za profesionalni tisak</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex space-x-4">
+                                                <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                    <input type="radio" name="print-prep" value="none" class="hidden print-prep-option" checked>
+                                                    <div class="flex items-center justify-between">
+                                                        <span class="font-medium">Bez pripreme</span>
+                                                        <span class="text-indigo-600">+0 €</span>
+                                                    </div>
+                                                </label>
+                                                <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                    <input type="radio" name="print-prep" value="simple" class="hidden print-prep-option">
+                                                    <div class="flex items-center justify-between">
+                                                        <span class="font-medium">Jednostavna</span>
+                                                        <span class="text-indigo-600">+10 €</span>
+                                                    </div>
+                                                </label>
+                                                <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                    <input type="radio" name="print-prep" value="complex" class="hidden print-prep-option">
+                                                    <div class="flex items-center justify-between">
+                                                        <span class="font-medium">Kompleksna</span>
+                                                        <span class="text-indigo-600">+20 €</span>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div id="pages-options" class="hidden">
+                                            <div class="flex items-center mb-2">
+                                                <label class="font-medium text-gray-700">Dodatne stranice</label>
+                                                <div class="tooltip ml-2">
+                                                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
+                                                    </svg>
+                                                    <span class="tooltip-text">Dodatne stranice za brošure i kataloge</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center">
+                                                <button id="decrease-pages" class="w-10 h-10 rounded-l-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                                    </svg>
+                                                </button>
+                                                <div class="h-10 w-16 border-t border-b flex items-center justify-center">
+                                                    <span id="pages-count">0</span>
+                                                </div>
+                                                <button id="increase-pages" class="w-10 h-10 rounded-r-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                                    </svg>
+                                                </button>
+                                                <span class="ml-4 text-gray-600">+12 € po stranici</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div>
+                                            <div class="flex items-center mb-2">
+                                                <label class="font-medium text-gray-700">Dodatne revizije</label>
+                                                <div class="tooltip ml-2">
+                                                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
+                                                    </svg>
+                                                    <span class="tooltip-text">Prve 2 revizije su besplatne, svaka dodatna se naplaćuje</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center">
+                                                <button id="decrease-revisions" class="w-10 h-10 rounded-l-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                                    </svg>
+                                                </button>
+                                                <div class="h-10 w-16 border-t border-b flex items-center justify-center">
+                                                    <span id="revisions-count">0</span>
+                                                </div>
+                                                <button id="increase-revisions" class="w-10 h-10 rounded-r-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200">
+                                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                                    </svg>
+                                                </button>
+                                                <span class="ml-4 text-gray-600">+15 € po reviziji (nakon 2 besplatne)</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex flex-col md:flex-row md:space-x-4 space-y-4 md:space-y-0">
+                                            <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                <input type="checkbox" id="express-delivery" class="hidden">
+                                                <div class="flex items-center justify-between">
+                                                    <div>
+                                                        <span class="font-medium">Express izrada (do 24h)</span>
+                                                        <p class="text-sm text-gray-500">Ubrzana izrada projekta</p>
+                                                    </div>
+                                                    <span class="text-indigo-600">+50%</span>
+                                                </div>
+                                            </label>
+                                            
+                                            <label class="flex-1 border rounded-lg p-4 cursor-pointer hover:bg-gray-50">
+                                                <input type="checkbox" id="copyright-transfer" class="hidden">
+                                                <div class="flex items-center justify-between">
+                                                    <div>
+                                                        <span class="font-medium">Prijenos autorskih prava</span>
+                                                        <p class="text-sm text-gray-500">Potpuno vlasništvo nad dizajnom</p>
+                                                    </div>
+                                                    <span class="text-indigo-600">+50%</span>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex justify-between mt-8">
+                                        <button id="back-to-step1" class="border border-gray-300 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+                                            Prethodni korak
+                                        </button>
+                                        <button id="next-to-step3" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                                            Sljedeći korak
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 3: Quote and Contact -->
+                                <div id="step3" class="wizard-step">
+                                    <h3 class="text-2xl font-semibold text-gray-800 mb-6">Vaša personalizirana ponuda</h3>
+                                    
+                                    <div class="bg-gray-50 rounded-lg p-6 mb-8">
+                                        <h4 class="text-lg font-semibold text-gray-800 mb-4">Detalji ponude</h4>
+                                        <div id="quote-details" class="space-y-3">
+                                            <!-- Quote details will be populated here -->
+                                        </div>
+                                        
+                                        <div class="border-t border-gray-200 mt-6 pt-4">
+                                            <div class="flex justify-between items-center">
+                                                <span class="font-semibold text-gray-800">Ukupna cijena:</span>
+                                                <span id="total-price-display" class="text-2xl font-bold text-indigo-600">0 €</span>
+                                            </div>
+                                            <div class="flex justify-between items-center mt-2">
+                                                <span class="text-sm text-gray-600">Tržišna cijena:</span>
+                                                <span id="market-price-display" class="text-sm text-gray-600 line-through">0 €</span>
+                                            </div>
+                                            <div class="flex justify-between items-center mt-1">
+                                                <span class="text-sm text-gray-600">Ušteda:</span>
+                                                <span id="savings-display" class="text-sm font-medium text-green-600">0%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="easter-egg" class="hidden bg-gradient-to-r from-purple-500 to-indigo-600 rounded-lg p-6 mb-8 text-white">
+                                        <div class="flex items-center">
+                                            <div class="mr-4">
+                                                <svg class="w-12 h-12 text-yellow-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <h4 class="text-xl font-bold">VIP klijent otkriven!</h4>
+                                                <p>Čestitamo! Otključali ste poseban VIP popust od 10% na ukupnu cijenu.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="bg-white rounded-lg border border-gray-200 p-6 mb-8">
+                                        <h4 class="text-lg font-semibold text-gray-800 mb-4">Vaši podaci</h4>
+                                        <div class="space-y-4">
+                                            <div>
+                                                <label class="block text-gray-700 mb-2" for="name">Ime i prezime</label>
+                                                <input type="text" id="name" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unesite ime i prezime">
+                                            </div>
+                                            <div>
+                                                <label class="block text-gray-700 mb-2" for="email">Email adresa</label>
+                                                <input type="email" id="email" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unesite email adresu">
+                                            </div>
+                                            <div>
+                                                <label class="block text-gray-700 mb-2" for="message">Poruka (opcionalno)</label>
+                                                <textarea id="message" rows="4" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unesite dodatne informacije o projektu"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex flex-col md:flex-row justify-between space-y-4 md:space-y-0">
+                                        <button id="back-to-step2" class="border border-gray-300 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+                                            Prethodni korak
+                                        </button>
+                                        <div class="flex space-x-4">
+                                            <button id="download-pdf" class="border border-indigo-600 text-indigo-600 px-6 py-3 rounded-lg font-medium hover:bg-indigo-50 transition-colors flex items-center">
+                                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                </svg>
+                                                Preuzmi PDF
+                                            </button>
+                                            <button id="send-inquiry" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors flex items-center">
+                                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                                                </svg>
+                                                Pošalji upit
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Right Side - Price Summary and Assistant -->
+                            <div class="w-full md:w-1/3 mt-8 md:mt-0">
+                                <div class="sticky top-8">
+                                    <!-- Price Summary -->
+                                    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Pregled cijene</h3>
+                                        <div id="price-summary" class="space-y-3 mb-4">
+                                            <p class="text-gray-600">Odaberite uslugu za izračun cijene</p>
+                                        </div>
+                                        <div class="border-t border-gray-200 pt-4">
+                                            <div class="flex justify-between">
+                                                <span class="font-medium">Ukupno:</span>
+                                                <span id="total-price" class="font-bold text-indigo-600">0 €</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- AI Assistant -->
+                                    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                                        <div class="flex items-center mb-4">
+                                            <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                <svg class="w-6 h-6 text-indigo-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path>
+                                                </svg>
+                                            </div>
+                                            <h3 class="ml-3 text-lg font-semibold text-gray-800">Dizzy, AI pomoćnik</h3>
+                                        </div>
+                                        <div class="assistant-bubble">
+                                            <p id="assistant-message" class="text-gray-700">Pozdrav! Ja sam Dizzy, vaš AI pomoćnik za grafički dizajn. Odaberite kategoriju usluge koja vam je potrebna i pomoći ću vam kroz proces izrade ponude.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- What You Get -->
+                                    <div class="bg-white rounded-xl shadow-md p-6">
+                                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Što sve dobivate</h3>
+                                        <ul class="space-y-3">
+                                            <li class="flex items-start">
+                                                <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span class="text-gray-700">2 besplatne revizije</span>
+                                            </li>
+                                            <li class="flex items-start">
+                                                <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span class="text-gray-700">Podrška putem emaila</span>
+                                            </li>
+                                            <li class="flex items-start">
+                                                <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span class="text-gray-700">Svi potrebni formati datoteka</span>
+                                            </li>
+                                            <li class="flex items-start">
+                                                <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span class="text-gray-700">Licenca za komercijalnu upotrebu</span>
+                                            </li>
+                                            <li class="flex items-start">
+                                                <svg class="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span class="text-gray-700">Izvorni datoteke za buduće izmjene</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Success Modal -->
+        <div id="success-modal" class="fixed inset-0 flex items-center justify-center z-50 hidden">
+            <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+            <div class="bg-white rounded-xl shadow-xl p-8 max-w-md w-full relative z-10">
+                <div class="text-center">
+                    <div class="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                        <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Upit uspješno poslan!</h3>
+                    <p class="text-gray-600 mb-6">Hvala na vašem upitu. Kontaktirat ćemo vas u najkraćem mogućem roku.</p>
+                    <button id="close-modal" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                        Zatvori
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Price data
+        const priceData = {
+            services: {
+                print: {
+                    name: "Tiskani materijali",
+                    items: [
+                        { id: "business-card", name: "Vizitka", price: 20 },
+                        { id: "flyer", name: "Letak", price: 35 },
+                        { id: "poster", name: "Plakat", price: 40 },
+                        { id: "brochure", name: "Brošura (do 8 str.)", price: 90 },
+                        { id: "catalog", name: "Katalog (do 12 str.)", price: 130 },
+                        { id: "label", name: "Etiketa", price: 50 },
+                        { id: "menu", name: "Jelovnik", price: 40 },
+                        { id: "banner", name: "Banner", price: 50 }
+                    ]
+                },
+                social: {
+                    name: "Dizajn za društvene mreže",
+                    items: [
+                        { id: "instagram-post", name: "Instagram post", price: 20 },
+                        { id: "instagram-story", name: "Instagram story", price: 15 },
+                        { id: "instagram-carousel", name: "Instagram carousel", price: 45 },
+                        { id: "facebook-banner", name: "Facebook/LinkedIn banner", price: 25 },
+                        { id: "youtube-thumbnail", name: "YouTube thumbnail", price: 20 }
+                    ]
+                },
+                illustration: {
+                    name: "Ilustracije i logotipi",
+                    items: [
+                        { id: "simple-illustration", name: "Jednostavna ilustracija", price: 60 },
+                        { id: "complex-illustration", name: "Kompleksna ilustracija", price: 120 },
+                        { id: "logo", name: "Logotip", price: 100 },
+                        { id: "logo-brand-book", name: "Logotip + brand knjiga", price: 250 }
+                    ]
+                },
+                animation: {
+                    name: "Animirani sadržaj",
+                    items: [
+                        { id: "animation", name: "Animacija", price: 60 }
+                    ]
+                }
+            },
+            complexityMultipliers: {
+                simple: 1.0,
+                medium: 1.5,
+                complex: 2.0
+            },
+            additionalOptions: {
+                extraVersion: 30,
+                printPrepSimple: 10,
+                printPrepComplex: 20,
+                extraPage: 12,
+                extraRevision: 15,
+                expressDelivery: 0.5, // 50% increase
+                copyrightTransfer: 0.5 // 50% increase
+            },
+            marketPriceMultiplier: 1.25 // Market price is 25% higher
+        };
+
+        // State management
+        let state = {
+            selectedCategory: null,
+            selectedService: null,
+            complexity: "simple",
+            versions: 1,
+            printPrep: "none",
+            extraPages: 0,
+            extraRevisions: 0,
+            expressDelivery: false,
+            copyrightTransfer: false,
+            basePrice: 0,
+            totalPrice: 0,
+            marketPrice: 0,
+            savings: 0,
+            isVIP: false
+        };
+
+        // DOM elements
+        const step1 = document.getElementById("step1");
+        const step2 = document.getElementById("step2");
+        const step3 = document.getElementById("step3");
+        const step1Indicator = document.getElementById("step1-indicator");
+        const step2Indicator = document.getElementById("step2-indicator");
+        const step3Indicator = document.getElementById("step3-indicator");
+        const progressBar1 = document.getElementById("progress-bar-1");
+        const progressBar2 = document.getElementById("progress-bar-2");
+        const nextToStep2Button = document.getElementById("next-to-step2");
+        const backToStep1Button = document.getElementById("back-to-step1");
+        const nextToStep3Button = document.getElementById("next-to-step3");
+        const backToStep2Button = document.getElementById("back-to-step2");
+        const serviceCards = document.querySelectorAll(".service-card");
+        const serviceOptions = document.getElementById("service-options");
+        const specificServices = document.getElementById("specific-services");
+        const printOptions = document.getElementById("print-options");
+        const pagesOptions = document.getElementById("pages-options");
+        const versionsCount = document.getElementById("versions-count");
+        const increaseVersions = document.getElementById("increase-versions");
+        const decreaseVersions = document.getElementById("decrease-versions");
+        const pagesCount = document.getElementById("pages-count");
+        const increasePages = document.getElementById("increase-pages");
+        const decreasePages = document.getElementById("decrease-pages");
+        const revisionsCount = document.getElementById("revisions-count");
+        const increaseRevisions = document.getElementById("increase-revisions");
+        const decreaseRevisions = document.getElementById("decrease-revisions");
+        const expressDelivery = document.getElementById("express-delivery");
+        const copyrightTransfer = document.getElementById("copyright-transfer");
+        const complexityOptions = document.querySelectorAll(".complexity-option");
+        const printPrepOptions = document.querySelectorAll(".print-prep-option");
+        const priceSummary = document.getElementById("price-summary");
+        const totalPrice = document.getElementById("total-price");
+        const quoteDetails = document.getElementById("quote-details");
+        const totalPriceDisplay = document.getElementById("total-price-display");
+        const marketPriceDisplay = document.getElementById("market-price-display");
+        const savingsDisplay = document.getElementById("savings-display");
+        const assistantMessage = document.getElementById("assistant-message");
+        const downloadPdfButton = document.getElementById("download-pdf");
+        const sendInquiryButton = document.getElementById("send-inquiry");
+        const nameInput = document.getElementById("name");
+        const emailInput = document.getElementById("email");
+        const messageInput = document.getElementById("message");
+        const successModal = document.getElementById("success-modal");
+        const closeModalButton = document.getElementById("close-modal");
+        const easterEgg = document.getElementById("easter-egg");
+        const langHR = document.getElementById("lang-hr");
+        const langEN = document.getElementById("lang-en");
+
+        // Initialize
+        function init() {
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Update assistant message
+            updateAssistantMessage("step1");
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Service category selection
+            serviceCards.forEach(card => {
+                card.addEventListener("click", () => {
+                    // Reset previous selection
+                    serviceCards.forEach(c => c.classList.remove("selected"));
+                    
+                    // Select current card
+                    card.classList.add("selected");
+                    
+                    // Update state
+                    state.selectedCategory = card.dataset.category;
+                    state.selectedService = null;
+                    
+                    // Show specific services
+                    showSpecificServices(state.selectedCategory);
+                    
+                    // Update assistant message
+                    updateAssistantMessage("category-selected", state.selectedCategory);
+                    
+                    // Enable next button if a service is selected
+                    nextToStep2Button.disabled = !state.selectedService;
+                });
+            });
+            
+            // Navigation buttons
+            nextToStep2Button.addEventListener("click", () => goToStep(2));
+            backToStep1Button.addEventListener("click", () => goToStep(1));
+            nextToStep3Button.addEventListener("click", () => goToStep(3));
+            backToStep2Button.addEventListener("click", () => goToStep(2));
+            
+            // Versions counter
+            increaseVersions.addEventListener("click", () => {
+                state.versions++;
+                versionsCount.textContent = state.versions;
+                calculatePrice();
+            });
+            
+            decreaseVersions.addEventListener("click", () => {
+                if (state.versions > 1) {
+                    state.versions--;
+                    versionsCount.textContent = state.versions;
+                    calculatePrice();
+                }
+            });
+            
+            // Pages counter
+            increasePages.addEventListener("click", () => {
+                state.extraPages++;
+                pagesCount.textContent = state.extraPages;
+                calculatePrice();
+            });
+            
+            decreasePages.addEventListener("click", () => {
+                if (state.extraPages > 0) {
+                    state.extraPages--;
+                    pagesCount.textContent = state.extraPages;
+                    calculatePrice();
+                }
+            });
+            
+            // Revisions counter
+            increaseRevisions.addEventListener("click", () => {
+                state.extraRevisions++;
+                revisionsCount.textContent = state.extraRevisions;
+                calculatePrice();
+            });
+            
+            decreaseRevisions.addEventListener("click", () => {
+                if (state.extraRevisions > 0) {
+                    state.extraRevisions--;
+                    revisionsCount.textContent = state.extraRevisions;
+                    calculatePrice();
+                }
+            });
+            
+            // Express delivery
+            expressDelivery.addEventListener("change", () => {
+                state.expressDelivery = expressDelivery.checked;
+                expressDelivery.parentElement.classList.toggle("border-indigo-500", state.expressDelivery);
+                expressDelivery.parentElement.classList.toggle("bg-indigo-50", state.expressDelivery);
+                calculatePrice();
+            });
+            
+            // Copyright transfer
+            copyrightTransfer.addEventListener("change", () => {
+                state.copyrightTransfer = copyrightTransfer.checked;
+                copyrightTransfer.parentElement.classList.toggle("border-indigo-500", state.copyrightTransfer);
+                copyrightTransfer.parentElement.classList.toggle("bg-indigo-50", state.copyrightTransfer);
+                calculatePrice();
+            });
+            
+            // Complexity options
+            complexityOptions.forEach(option => {
+                option.addEventListener("change", () => {
+                    state.complexity = option.value;
+                    
+                    // Update styling
+                    complexityOptions.forEach(opt => {
+                        opt.parentElement.classList.remove("border-indigo-500", "bg-indigo-50");
+                    });
+                    option.parentElement.classList.add("border-indigo-500", "bg-indigo-50");
+                    
+                    calculatePrice();
+                });
+            });
+            
+            // Print prep options
+            printPrepOptions.forEach(option => {
+                option.addEventListener("change", () => {
+                    state.printPrep = option.value;
+                    
+                    // Update styling
+                    printPrepOptions.forEach(opt => {
+                        opt.parentElement.classList.remove("border-indigo-500", "bg-indigo-50");
+                    });
+                    option.parentElement.classList.add("border-indigo-500", "bg-indigo-50");
+                    
+                    calculatePrice();
+                });
+            });
+            
+            // Download PDF button
+            downloadPdfButton.addEventListener("click", generatePDF);
+            
+            // Send inquiry button
+            sendInquiryButton.addEventListener("click", sendInquiry);
+            
+            // Close modal button
+            closeModalButton.addEventListener("click", () => {
+                successModal.classList.add("hidden");
+            });
+            
+            // Language switchers
+            langHR.addEventListener("click", () => switchLanguage("hr"));
+            langEN.addEventListener("click", () => switchLanguage("en"));
+        }
+
+        // Show specific services based on category
+        function showSpecificServices(category) {
+            // Show service options
+            serviceOptions.classList.remove("hidden");
+            
+            // Clear previous services
+            specificServices.innerHTML = "";
+            
+            // Get services for the selected category
+            const services = priceData.services[category].items;
+            
+            // Create service cards
+            services.forEach(service => {
+                const serviceCard = document.createElement("div");
+                serviceCard.className = "service-card border border-gray-200 rounded-lg p-4 hover:border-indigo-500";
+                serviceCard.dataset.serviceId = service.id;
+                serviceCard.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-medium">${service.name}</span>
+                        <span class="text-indigo-600">${service.price} €</span>
+                    </div>
+                `;
+                
+                // Add click event
+                serviceCard.addEventListener("click", () => {
+                    // Reset previous selection
+                    document.querySelectorAll("#specific-services .service-card").forEach(c => c.classList.remove("selected"));
+                    
+                    // Select current card
+                    serviceCard.classList.add("selected");
+                    
+                    // Update state
+                    state.selectedService = service;
+                    state.basePrice = service.price;
+                    
+                    // Enable next button
+                    nextToStep2Button.disabled = false;
+                    
+                    // Update price summary
+                    updatePriceSummary();
+                    
+                    // Update assistant message
+                    updateAssistantMessage("service-selected", service.name);
+                });
+                
+                specificServices.appendChild(serviceCard);
+            });
+        }
+
+        // Navigate between steps
+        function goToStep(step) {
+            // Hide all steps
+            step1.classList.remove("active");
+            step2.classList.remove("active");
+            step3.classList.remove("active");
+            
+            // Reset indicators
+            step1Indicator.classList.remove("bg-indigo-600", "text-white");
+            step2Indicator.classList.remove("bg-indigo-600", "text-white");
+            step3Indicator.classList.remove("bg-indigo-600", "text-white");
+            step1Indicator.classList.add("bg-gray-200", "text-gray-600");
+            step2Indicator.classList.add("bg-gray-200", "text-gray-600");
+            step3Indicator.classList.add("bg-gray-200", "text-gray-600");
+            
+            // Reset progress bars
+            progressBar1.style.width = "0%";
+            progressBar2.style.width = "0%";
+            
+            // Show current step
+            if (step === 1) {
+                step1.classList.add("active");
+                step1Indicator.classList.remove("bg-gray-200", "text-gray-600");
+                step1Indicator.classList.add("bg-indigo-600", "text-white");
+                updateAssistantMessage("step1");
+            } else if (step === 2) {
+                step2.classList.add("active");
+                step1Indicator.classList.remove("bg-gray-200", "text-gray-600");
+                step1Indicator.classList.add("bg-indigo-600", "text-white");
+                step2Indicator.classList.remove("bg-gray-200", "text-gray-600");
+                step2Indicator.classList.add("bg-indigo-600", "text-white");
+                progressBar1.style.width = "100%";
+                
+                // Show/hide print-specific options
+                if (state.selectedCategory === "print") {
+                    printOptions.classList.remove("hidden");
+                } else {
+                    printOptions.classList.add("hidden");
+                }
+                
+                // Show/hide pages options
+                if (state.selectedService && (state.selectedService.id === "brochure" || state.selectedService.id === "catalog")) {
+                    pagesOptions.classList.remove("hidden");
+                } else {
+                    pagesOptions.classList.add("hidden");
+                }
+                
+                updateAssistantMessage("step2");
+                calculatePrice();
+            } else if (step === 3) {
+                step3.classList.add("active");
+                step1Indicator.classList.remove("bg-gray-200", "text-gray-600");
+                step1Indicator.classList.add("bg-indigo-600", "text-white");
+                step2Indicator.classList.remove("bg-gray-200", "text-gray-600");
+                step2Indicator.classList.add("bg-indigo-600", "text-white");
+                step3Indicator.classList.remove("bg-gray-200", "text-gray-600");
+                step3Indicator.classList.add("bg-indigo-600", "text-white");
+                progressBar1.style.width = "100%";
+                progressBar2.style.width = "100%";
+                
+                updateAssistantMessage("step3");
+                generateQuoteDetails();
+                
+                // Check for Easter egg
+                checkForEasterEgg();
+            }
+        }
+
+        // Calculate price
+        function calculatePrice() {
+            if (!state.selectedService) return;
+            
+            let price = state.basePrice;
+            
+            // Apply complexity multiplier
+            price *= priceData.complexityMultipliers[state.complexity];
+            
+            // Add extra versions
+            if (state.versions > 1) {
+                price += (state.versions - 1) * priceData.additionalOptions.extraVersion;
+            }
+            
+            // Add print preparation
+            if (state.printPrep === "simple") {
+                price += priceData.additionalOptions.printPrepSimple;
+            } else if (state.printPrep === "complex") {
+                price += priceData.additionalOptions.printPrepComplex;
+            }
+            
+            // Add extra pages
+            if (state.extraPages > 0) {
+                price += state.extraPages * priceData.additionalOptions.extraPage;
+            }
+            
+            // Add extra revisions
+            if (state.extraRevisions > 0) {
+                price += state.extraRevisions * priceData.additionalOptions.extraRevision;
+            }
+            
+            // Calculate subtotal before percentage increases
+            const subtotal = price;
+            
+            // Apply express delivery
+            if (state.expressDelivery) {
+                price += subtotal * priceData.additionalOptions.expressDelivery;
+            }
+            
+            // Apply copyright transfer
+            if (state.copyrightTransfer) {
+                price += subtotal * priceData.additionalOptions.copyrightTransfer;
+            }
+            
+            // Apply VIP discount if applicable
+            if (state.isVIP) {
+                price *= 0.9; // 10% discount
+            }
+            
+            // Calculate market price (25% higher)
+            const marketPrice = price * priceData.marketPriceMultiplier;
+            
+            // Calculate savings
+            const savings = ((marketPrice - price) / marketPrice) * 100;
+            
+            // Update state
+            state.totalPrice = Math.round(price);
+            state.marketPrice = Math.round(marketPrice);
+            state.savings = Math.round(savings);
+            
+            // Update UI
+            updatePriceSummary();
+        }
+
+        // Update price summary
+        function updatePriceSummary() {
+            if (!state.selectedService) {
+                priceSummary.innerHTML = `<p class="text-gray-600">Odaberite uslugu za izračun cijene</p>`;
+                totalPrice.textContent = "0 €";
+                return;
+            }
+            
+            let summary = `
+                <div class="flex justify-between">
+                    <span>${state.selectedService.name}</span>
+                    <span>${state.basePrice} €</span>
+                </div>
+            `;
+            
+            if (state.complexity !== "simple") {
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Složenost (${state.complexity === "medium" ? "srednja" : "kompleksna"})</span>
+                        <span>×${priceData.complexityMultipliers[state.complexity]}</span>
+                    </div>
+                `;
+            }
+            
+            if (state.versions > 1) {
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Dodatne verzije (${state.versions - 1})</span>
+                        <span>+${(state.versions - 1) * priceData.additionalOptions.extraVersion} €</span>
+                    </div>
+                `;
+            }
+            
+            if (state.printPrep !== "none") {
+                const prepPrice = state.printPrep === "simple" ? 
+                    priceData.additionalOptions.printPrepSimple : 
+                    priceData.additionalOptions.printPrepComplex;
+                
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Priprema za tisak</span>
+                        <span>+${prepPrice} €</span>
+                    </div>
+                `;
+            }
+            
+            if (state.extraPages > 0) {
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Dodatne stranice (${state.extraPages})</span>
+                        <span>+${state.extraPages * priceData.additionalOptions.extraPage} €</span>
+                    </div>
+                `;
+            }
+            
+            if (state.extraRevisions > 0) {
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Dodatne revizije (${state.extraRevisions})</span>
+                        <span>+${state.extraRevisions * priceData.additionalOptions.extraRevision} €</span>
+                    </div>
+                `;
+            }
+            
+            if (state.expressDelivery) {
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Express izrada</span>
+                        <span>+50%</span>
+                    </div>
+                `;
+            }
+            
+            if (state.copyrightTransfer) {
+                summary += `
+                    <div class="flex justify-between">
+                        <span>Prijenos autorskih prava</span>
+                        <span>+50%</span>
+                    </div>
+                `;
+            }
+            
+            if (state.isVIP) {
+                summary += `
+                    <div class="flex justify-between text-green-600">
+                        <span>VIP popust</span>
+                        <span>-10%</span>
+                    </div>
+                `;
+            }
+            
+            priceSummary.innerHTML = summary;
+            totalPrice.textContent = `${state.totalPrice} €`;
+        }
+
+        // Generate quote details
+        function generateQuoteDetails() {
+            if (!state.selectedService) return;
+            
+            let details = `
+                <div class="flex justify-between">
+                    <span class="font-medium">Osnovna usluga:</span>
+                    <span>${state.selectedService.name}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-medium">Osnovna cijena:</span>
+                    <span>${state.basePrice} €</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-medium">Složenost:</span>
+                    <span>${state.complexity === "simple" ? "Jednostavna" : state.complexity === "medium" ? "Srednja" : "Kompleksna"} (×${priceData.complexityMultipliers[state.complexity]})</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-medium">Broj verzija:</span>
+                    <span>${state.versions} ${state.versions > 1 ? `(+${(state.versions - 1) * priceData.additionalOptions.extraVersion} €)` : ""}</span>
+                </div>
+            `;
+            
+            if (state.selectedCategory === "print") {
+                details += `
+                    <div class="flex justify-between">
+                        <span class="font-medium">Priprema za tisak:</span>
+                        <span>${state.printPrep === "none" ? "Ne" : state.printPrep === "simple" ? `Da, jednostavna (+${priceData.additionalOptions.printPrepSimple} €)` : `Da, kompleksna (+${priceData.additionalOptions.printPrepComplex} €)`}</span>
+                    </div>
+                `;
+            }
+            
+            if (state.selectedService && (state.selectedService.id === "brochure" || state.selectedService.id === "catalog")) {
+                details += `
+                    <div class="flex justify-between">
+                        <span class="font-medium">Dodatne stranice:</span>
+                        <span>${state.extraPages} ${state.extraPages > 0 ? `(+${state.extraPages * priceData.additionalOptions.extraPage} €)` : ""}</span>
+                    </div>
+                `;
+            }
+            
+            details += `
+                <div class="flex justify-between">
+                    <span class="font-medium">Dodatne revizije:</span>
+                    <span>${state.extraRevisions} ${state.extraRevisions > 0 ? `(+${state.extraRevisions * priceData.additionalOptions.extraRevision} €)` : ""}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-medium">Express izrada:</span>
+                    <span>${state.expressDelivery ? "Da (+50%)" : "Ne"}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="font-medium">Prijenos autorskih prava:</span>
+                    <span>${state.copyrightTransfer ? "Da (+50%)" : "Ne"}</span>
+                </div>
+            `;
+            
+            if (state.isVIP) {
+                details += `
+                    <div class="flex justify-between text-green-600 font-medium">
+                        <span>VIP popust:</span>
+                        <span>-10%</span>
+                    </div>
+                `;
+            }
+            
+            quoteDetails.innerHTML = details;
+            totalPriceDisplay.textContent = `${state.totalPrice} €`;
+            marketPriceDisplay.textContent = `${state.marketPrice} €`;
+            savingsDisplay.textContent = `${state.savings}%`;
+        }
+
+        // Update assistant message
+        function updateAssistantMessage(step, param) {
+            let message = "";
+            
+            switch (step) {
+                case "step1":
+                    message = "Pozdrav! Ja sam Dizzy, vaš AI pomoćnik za grafički dizajn. Odaberite kategoriju usluge koja vam je potrebna i pomoći ću vam kroz proces izrade ponude.";
+                    break;
+                case "category-selected":
+                    if (param === "print") {
+                        message = "Odlično! Tiskani materijali su odličan način za promociju vašeg poslovanja. Odaberite specifičnu uslugu koja vam je potrebna.";
+                    } else if (param === "social") {
+                        message = "Društvene mreže su ključne za moderan marketing. Odaberite vrstu sadržaja koji vam je potreban.";
+                    } else if (param === "illustration") {
+                        message = "Ilustracije i logotipi daju jedinstveni identitet vašem brendu. Odaberite vrstu ilustracije ili logotipa.";
+                    } else if (param === "animation") {
+                        message = "Animirani sadržaj privlači više pažnje i povećava angažman publike. Odaberite vrstu animacije koja vam je potrebna.";
+                    }
+                    break;
+                case "service-selected":
+                    message = `Odabrali ste ${param}. Kliknite na "Sljedeći korak" za dodatne opcije i prilagodbu vaše ponude.`;
+                    break;
+                case "step2":
+                    message = "Sada možete prilagoditi detalje vaše narudžbe. Složenost, broj verzija i druge opcije utječu na konačnu cijenu. Odaberite opcije koje najbolje odgovaraju vašim potrebama.";
+                    break;
+                case "step3":
+                    message = "Vaša personalizirana ponuda je spremna! Pregledajte detalje i ispunite svoje podatke kako bismo vam mogli poslati službenu ponudu. Također možete preuzeti PDF ponudu za svoje evidencije.";
+                    break;
+            }
+            
+            assistantMessage.textContent = message;
+        }
+
+        // Check for Easter egg
+        function checkForEasterEgg() {
+            // Check if user selected all premium options
+            const isPremium = 
+                state.complexity === "complex" && 
+                state.versions > 2 && 
+                state.printPrep === "complex" && 
+                state.extraRevisions > 0 && 
+                state.expressDelivery && 
+                state.copyrightTransfer;
+            
+            if (isPremium) {
+                easterEgg.classList.remove("hidden");
+                state.isVIP = true;
+                calculatePrice();
+                generateQuoteDetails();
+            } else {
+                easterEgg.classList.add("hidden");
+                state.isVIP = false;
+            }
+        }
+
+        // Generate PDF
+        function generatePDF() {
+            if (!state.selectedService) return;
+            
+            // Load jsPDF
+            const { jsPDF } = window.jspdf;
+            
+            // Create new PDF document
+            const doc = new jsPDF();
+            
+            // Add content
+            doc.setFontSize(20);
+            doc.text("Ponuda za grafički dizajn", 20, 20);
+            
+            doc.setFontSize(12);
+            doc.text(`Datum: ${new Date().toLocaleDateString()}`, 20, 30);
+            doc.text(`Referenca: GD-${Math.floor(Math.random() * 10000)}`, 20, 37);
+            
+            doc.setFontSize(14);
+            doc.text("Detalji usluge:", 20, 50);
+            
+            doc.setFontSize(12);
+            doc.text(`Usluga: ${state.selectedService.name}`, 25, 60);
+            doc.text(`Složenost: ${state.complexity === "simple" ? "Jednostavna" : state.complexity === "medium" ? "Srednja" : "Kompleksna"}`, 25, 67);
+            doc.text(`Broj verzija: ${state.versions}`, 25, 74);
+            
+            let yPos = 81;
+            
+            if (state.selectedCategory === "print") {
+                doc.text(`Priprema za tisak: ${state.printPrep === "none" ? "Ne" : state.printPrep === "simple" ? "Da, jednostavna" : "Da, kompleksna"}`, 25, yPos);
+                yPos += 7;
+            }
+            
+            if (state.selectedService && (state.selectedService.id === "brochure" || state.selectedService.id === "catalog")) {
+                doc.text(`Dodatne stranice: ${state.extraPages}`, 25, yPos);
+                yPos += 7;
+            }
+            
+            doc.text(`Dodatne revizije: ${state.extraRevisions}`, 25, yPos);
+            yPos += 7;
+            doc.text(`Express izrada: ${state.expressDelivery ? "Da" : "Ne"}`, 25, yPos);
+            yPos += 7;
+            doc.text(`Prijenos autorskih prava: ${state.copyrightTransfer ? "Da" : "Ne"}`, 25, yPos);
+            yPos += 15;
+            
+            doc.setFontSize(14);
+            doc.text("Cijena:", 20, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(12);
+            doc.text(`Ukupna cijena: ${state.totalPrice} €`, 25, yPos);
+            yPos += 7;
+            doc.text(`Tržišna cijena: ${state.marketPrice} €`, 25, yPos);
+            yPos += 7;
+            doc.text(`Ušteda: ${state.savings}%`, 25, yPos);
+            yPos += 15;
+            
+            doc.setFontSize(14);
+            doc.text("Što dobivate:", 20, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(12);
+            doc.text("• 2 besplatne revizije", 25, yPos);
+            yPos += 7;
+            doc.text("• Podrška putem emaila", 25, yPos);
+            yPos += 7;
+            doc.text("• Svi potrebni formati datoteka", 25, yPos);
+            yPos += 7;
+            doc.text("• Licenca za komercijalnu upotrebu", 25, yPos);
+            yPos += 7;
+            doc.text("• Izvorni datoteke za buduće izmjene", 25, yPos);
+            yPos += 15;
+            
+            doc.setFontSize(10);
+            doc.text("Ponuda vrijedi 30 dana od datuma izdavanja.", 20, 270);
+            
+            // Save PDF
+            const clientName = nameInput.value || "klijent";
+            doc.save(`ponuda-graficki-dizajn-${clientName}.pdf`);
+        }
+
+        // Send inquiry
+        function sendInquiry() {
+            // Validate form
+            if (!nameInput.value || !emailInput.value) {
+                alert("Molimo unesite ime i email adresu.");
+                return;
+            }
+            
+            // In a real application, this would send data to a server
+            // For this demo, we'll just show a success message
+            
+            // Show success modal
+            successModal.classList.remove("hidden");
+            
+            // Reset form
+            nameInput.value = "";
+            emailInput.value = "";
+            messageInput.value = "";
+        }
+
+        // Switch language
+        function switchLanguage(lang) {
+            // In a real application, this would change all text content
+            // For this demo, we'll just update the language indicators
+            
+            if (lang === "hr") {
+                langHR.classList.remove("text-gray-400");
+                langHR.classList.add("text-gray-600");
+                langEN.classList.remove("text-gray-600");
+                langEN.classList.add("text-gray-400");
+            } else {
+                langEN.classList.remove("text-gray-400");
+                langEN.classList.add("text-gray-600");
+                langHR.classList.remove("text-gray-600");
+                langHR.classList.add("text-gray-400");
+                
+                // Show language not implemented message
+                alert("English language is not implemented in this demo.");
+                
+                // Switch back to Croatian
+                langHR.classList.remove("text-gray-400");
+                langHR.classList.add("text-gray-600");
+                langEN.classList.remove("text-gray-600");
+                langEN.classList.add("text-gray-400");
+            }
+        }
+
+        // Initialize the application
+        init();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'960140a846c8ec1a',t:'MTc1MjY2NjMxOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
